@@ -1,0 +1,24 @@
+[package]
+name = "utility_gain"
+version = "0.1.0"
+edition = "2021"
+authors = ["Will Hall <terraechostudios@gmail.com>"]
+license = "GPL-3.0-or-later"
+description = "A utility gain plugin — gain, pan, mono, phase, DC filter, mute."
+
+[lib]
+# Both VST3 and CLAP are produced from this cdylib.
+crate-type = ["cdylib"]
+
+[dependencies]
+# nih-plug is pulled from GitHub (there is no crates.io release yet).
+# `assert_process_allocs` catches accidental heap allocation in the audio thread.
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", features = ["assert_process_allocs"] }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+
+# ---- xtask bundler (produces the .vst3 / .clap files) ----
+[workspace]
+members = ["xtask"]
