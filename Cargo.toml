@@ -13,7 +13,35 @@ crate-type = ["cdylib"]
 [dependencies]
 # nih-plug is pulled from GitHub (there is no crates.io release yet).
 # `assert_process_allocs` catches accidental heap allocation in the audio thread.
-nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", features = ["assert_process_allocs"] }
+#
+# PINNED REV — must match `nih_plug_webview` below. The webview crate implements
+# nih-plug's `Editor` trait, so its `nih_plug` and ours have to be the *same*
+# checkout or the `Editor` / `Params` / `GuiContext` types won't line up. We pin
+# to the exact commit the webview fork targets (28b149e). Bonus: at this commit
+# nih-plug only pulls `baseview` behind the optional `standalone` feature, so a
+# normal VST3/CLAP build pulls no `baseview` from nih-plug at all — the webview
+# crate is the sole source of it, which sidesteps the version-drift that broke
+# the upstream httnn crate against baseview HEAD.
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "28b149ec4d62757d0b448809148a0c3ca6e09a95", features = ["assert_process_allocs"] }
+
+# Webview editor adapter: implements nih-plug's `Editor` trait over a `wry`
+# WebView (WKWebView on macOS, WebView2 on Windows) hosted in a `baseview`
+# window. This is what lets us use the React/Vite UI as the plugin front-end.
+#
+# We use a *vendored* copy of JouderMin's fork (see vendor/nih-plug-webview),
+# rather than upstream httnn, because upstream targets an old `baseview`/`wry`
+# and no longer builds. JouderMin's fork is a clean 5-commit superset of httnn
+# that bumps `wry` to 0.55 and `raw-window-handle` to 0.6 with the identical
+# public API — but it references a `baseview` branch that has since been deleted,
+# so we vendor it and pin `baseview` by commit instead. This is the only place
+# `baseview` enters our dependency tree.
+nih_plug_webview = { path = "vendor/nih-plug-webview" }
+
+# For (de)serializing the JSON messages exchanged with the webview. `serde_json`
+# is used on the GUI thread only (never in `process()`), so it can't break
+# `assert_process_allocs`.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [profile.release]
 lto = "thin"

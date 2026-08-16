@@ -1,0 +1,38 @@
+[package]
+name = "nih_plug_webview"
+version = "0.0.0"
+edition = "2021"
+authors = ["Max Huttunen <max.huttunen@gmail.com>"]
+license = "ISC"
+
+description = "An adapter to use webview GUIs with NIH-plug"
+
+# Vendored into this repo from https://github.com/JouderMin/nih-plug-webview
+# (a 5-commit superset of upstream httnn/nih-plug-webview, ISC-licensed).
+# The ONLY change from upstream: the `baseview` dependency below was pinned from
+# the `macos-subclass-refactor` branch (since deleted from RustAudio/baseview) to
+# the exact commit that branch pointed at, which is still reachable by rev. The
+# original `[workspace]` table was also removed so this builds as a path
+# dependency inside the utility_gain workspace.
+
+[dependencies]
+baseview = {
+  git = "https://github.com/RustAudio/baseview.git",
+  rev = "4d7a9cbe0d5d5588d05e2a0b995b71eac9096da3"
+}
+crossbeam = "0.8.2"
+keyboard-types = "0.6.2"
+libc = "0.2.186"
+# NOTE: rev must be byte-identical to the main crate's nih_plug pin (see
+# ../../Cargo.toml). Cargo keys git sources on the exact `rev` string, so a short
+# hash here vs a full hash there would check nih-plug out twice and produce two
+# incompatible `Editor`/`ParamSetter` types.
+nih_plug = {
+  git = "https://github.com/robbert-vdh/nih-plug.git",
+  rev = "28b149ec4d62757d0b448809148a0c3ca6e09a95"
+}
+parking_lot = "0.12.5"
+rwh05 = { package = "raw-window-handle", version = "0.5.2" }
+rwh06 = { package = "raw-window-handle", version = "0.6.2" }
+serde_json = "1.0.149"
+wry = { version = "0.55.1" }

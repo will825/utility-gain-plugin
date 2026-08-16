@@ -1,57 +1,72 @@
-# Utility Gain — starter plugin
+# Utility Gain — Rust / nih-plug (VST3 + CLAP)
 
-A working audio plugin skeleton in Rust (nih-plug). It produces a VST3 and a CLAP
-that load in any modern DAW. The DSP for gain, pan, mono, phase invert, DC filter,
-and mute is already written. It ships with nih-plug's automatic generic UI so you
-can hear it working before you build the pretty one.
+A utility audio plugin — **gain, pan, mono, phase invert, DC filter, mute** — built
+in Rust with [nih-plug], with a React/Vite UI hosted in a webview. Produces a
+**VST3** and a **CLAP** that load in Ableton, Bitwig, Reaper, etc.
 
-## One-time setup
+> Logic Pro only loads Audio Units, which nih-plug can't produce. A separate
+> **C++/JUCE** port of this same plugin builds a native AU for Logic — see the
+> `utility-gain-cpp` project.
 
-1. **Install Rust** (if you haven't): https://rustup.rs
-2. On macOS you already have the Xcode command-line tools from building Fissure/Plumb.
+## Layout
 
-## Build it
+```
+src/lib.rs                 the whole plugin: params, DSP process(), webview editor
+Utility Gain Plugin UI/    the React/Vite UI (embedded into the binary at build)
+vendor/nih-plug-webview/   pinned webview-editor crate (see notes below)
+xtask/                     the bundler that produces the .vst3 / .clap
+```
 
-From this folder:
+## Prerequisites
+
+- Rust — https://rustup.rs
+- Node.js (to build the UI)
+- macOS command-line tools
+
+## Build
+
+The UI is embedded into the binary via `include_str!`, so **build the UI first**:
 
 ```bash
+cd "Utility Gain Plugin UI" && npm install && npm run build && cd ..
 cargo xtask bundle utility_gain --release
 ```
 
-The first build downloads nih-plug and compiles it — that takes a few minutes.
-When it finishes, your plugins are in:
+Bundles land in `target/bundled/` (`Utility Gain.vst3`, `Utility Gain.clap`).
 
+## Install (macOS)
+
+This project lives on an iCloud-synced Desktop, which (a) stamps builds with
+`com.apple.quarantine` and (b) can leave duplicate binaries inside the bundle that
+break its code signature — both cause the host to silently reject the plugin. This
+one-liner builds, de-duplicates, re-signs, installs, and de-quarantines:
+
+```bash
+cargo xtask bundle utility_gain --release \
+ && SRC="target/bundled/utility_gain.vst3" \
+ && find "$SRC/Contents/MacOS" -name 'utility_gain [0-9]*' -delete \
+ && codesign --force --deep --sign - "$SRC" \
+ && rm -rf ~/Library/Audio/Plug-Ins/VST3/utility_gain.vst3 \
+ && cp -R "$SRC" ~/Library/Audio/Plug-Ins/VST3/ \
+ && find ~/Library/Audio/Plug-Ins/VST3/utility_gain.vst3/Contents/MacOS -name 'utility_gain [0-9]*' -delete \
+ && xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/utility_gain.vst3 \
+ && codesign -v ~/Library/Audio/Plug-Ins/VST3/utility_gain.vst3 && echo "installed"
 ```
-target/bundled/Utility Gain.vst3
-target/bundled/Utility Gain.clap
-```
 
-## Install and test
+Then in your DAW, rescan plugins. To load a **rebuilt** binary you must fully quit
+and relaunch the DAW — hosts keep the old plugin code loaded for the session.
 
-Copy the bundle into your plugin folder, then rescan in your DAW:
+## Parameter ranges
 
-- **VST3 (macOS):** `~/Library/Audio/Plug-Ins/VST3/`
-- **CLAP (macOS):** `~/Library/Audio/Plug-Ins/CLAP/`
+- **Gain:** −60 … +24 dB (0 = unity)
+- **Pan:** −1 … +1 in Rust; the UI shows −100 … +100 and converts
 
-Then open Ableton / Logic / Reaper, drop **Utility Gain** on a track, and move the
-gain slider. That's your plugin running. (Logic only loads AU, not VST3/CLAP — use
-Reaper or Ableton to test, or add an AU target later.)
+## Notes on the webview dependency
 
-## What's here
+nih-plug has no built-in webview editor. `nih_plug_webview` (upstream) no longer
+builds against current `baseview`, so we pin `nih_plug` to a compatible commit and
+**vendor** a working fork of the webview crate under `vendor/`. The UI is served
+over a custom `nih://` URL scheme (not a raw HTML string) so its ES-module bundle
+runs — a null-origin page won't execute module scripts in WKWebView.
 
-- `src/lib.rs` — the whole plugin: parameters + the `process()` audio callback.
-- `Cargo.toml` — dependencies and the plugin crate config.
-- `xtask/` — the bundler that produces the .vst3/.clap files.
-
-## Build order (do NOT skip ahead)
-
-1. **Get this compiling and making sound.** Load it, confirm the gain knob changes level.
-2. **Verify each control** one at a time: pan, mono, phase, DC filter, mute.
-3. **Only then** replace the generic UI with your Figma design (webview approach —
-   your Tauri/React skills apply directly). Sound first, polish second.
-
-## Notes / rough edges to improve later
-
-- Pan uses simple linear law; equal-power panning sounds better (see Claude Code prompt).
-- The starter assumes exactly 2 channels. Mono/other layouts would need handling.
-- No metering yet — the meters in your Figma design come after the DSP is solid.
+[nih-plug]: https://github.com/robbert-vdh/nih-plug

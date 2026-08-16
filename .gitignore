@@ -1,1 +1,11 @@
 /target
+.DS_Store
+
+# React UI (Utility Gain Plugin UI/)
+#   node_modules: reinstall with `npm install`
+#   dist: build artifact, regenerate with `npm run build` before `cargo build`
+#         (the Rust crate embeds dist/index.html via include_str!)
+Utility Gain Plugin UI/node_modules
+Utility Gain Plugin UI/dist
+
+# vendor/ IS intentionally committed (the pinned nih_plug_webview fork).
