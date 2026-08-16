@@ -4,6 +4,8 @@ A utility audio plugin — **gain, pan, mono, phase invert, DC filter, mute** �
 in Rust with [nih-plug], with a React/Vite UI hosted in a webview. Produces a
 **VST3** and a **CLAP** that load in Ableton, Bitwig, Reaper, etc.
 
+![Utility Gain UI](docs/screenshot.png)
+
 > Logic Pro only loads Audio Units, which nih-plug can't produce. A separate
 > **C++/JUCE** port of this same plugin builds a native AU for Logic — see the
 > `utility-gain-cpp` project.
